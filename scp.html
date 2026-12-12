@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCP-収容所 | Bloxd.io 非公式収容施設ポータル</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, Noto Sans JP, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        scp: {
+                            bg: '#090a0d',
+                            surface: '#111318',
+                            card: '#161920',
+                            border: '#262b36',
+                            red: '#dc2626',
+                            darkred: '#7f1d1d',
+                            amber: '#f59e0b',
+                            text: '#e2e8f0',
+                            muted: '#94a3b8'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'scanline': 'scanline 8s linear infinite',
+                    },
+                    keyframes: {
+                        scanline: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100vh)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* カスタムスクロールバーと微細なグリッド背景 */
+        body {
+            background-color: #090a0d;
+            color: #e2e8f0;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090a0d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262b36;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #dc2626;
+        }
+        .hazard-stripe {
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(220, 38, 38, 0.15),
+                rgba(220, 38, 38, 0.15) 10px,
+                rgba(0, 0, 0, 0.3) 10px,
+                rgba(0, 0, 0, 0.3) 20px
+            );
+        }
+        .redacted {
+            background-color: #e2e8f0;
+            color: #e2e8f0;
+            padding: 0 4px;
+            border-radius: 2px;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+        .clearance-unlocked .redacted {
+            background-color: rgba(220, 38, 38, 0.2);
+            color: #fca5a5;
+            user-select: auto;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-red-600 selection:text-white overflow-x-hidden">
+
+    <!-- 収容違反アラート風のトップティッカー -->
+    <div class="bg-red-950/90 border-b border-red-600/50 text-red-200 text-xs font-mono py-1.5 px-4 flex items-center justify-between sticky top-0 z-50 backdrop-blur-md">
+        <div class="flex items-center space-x-2 overflow-hidden">
+            <span class="inline-block w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0"></span>
+            <span class="font-bold text-red-400 shrink-0">[SYSTEM ALERT]</span>
+            <span class="truncate">BLOXD.IO CUSTOM SECTOR // サーバー「scp-収容所」稼働中 — 職員およびDクラス被験者の入室を許可</span>
+        </div>
+        <div class="hidden sm:flex items-center space-x-3 shrink-0">
+            <span id="clearance-badge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[11px]">
+                CLEARANCE: LEVEL-2
+            </span>
+        </div>
+    </div>
+
+    <!-- ナビゲーションバー -->
+    <header class="border-b border-scp-border bg-scp-bg/80 backdrop-blur-md sticky top-[31px] z-40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <!-- ロゴ -->
+            <a href="#" class="flex items-center space-x-3 group">
+                <div class="w-10 h-10 rounded-lg bg-scp-surface border border-scp-border flex items-center justify-center group-hover:border-red-500 transition-colors relative">
+                    <!-- SCP財団風インラインSVGロゴ -->
+                    <svg class="w-6 h-6 text-slate-200 group-hover:text-red-500 transition-colors" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6">
+                        <circle cx="50" cy="50" r="34" />
+                        <circle cx="50" cy="50" r="16" />
+                        <line x1="50" y1="6" x2="50" y2="26" />
+                        <line x1="12" y1="72" x2="29" y2="62" />
+                        <line x1="88" y1="72" x2="71" y2="62" />
+                        <polygon points="50,24 44,34 56,34" fill="currentColor" stroke="none"/>
+                        <polygon points="27,63 38,63 32,53" fill="currentColor" stroke="none"/>
+                        <polygon points="73,63 62,63 68,53" fill="currentColor" stroke="none"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="font-bold text-lg tracking-wider text-white flex items-center gap-2">
+                        scp-収容所
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-600/20 text-red-400 border border-red-500/30">BLOXD.IO</span>
+                    </div>
+                    <p class="text-[11px] font-mono text-scp-muted">SECURE. CONTAIN. PROTECT.</p>
+                </div>
+            </a>
+
+            <!-- PCメニュー -->
+            <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-scp-muted">
+                <a href="#about" class="hover:text-white transition-colors">施設概要</a>
+                <a href="#database" class="hover:text-white transition-colors">SCP・区画DB</a>
+                <a href="#roles" class="hover:text-white transition-colors">役割・遊び方</a>
+                <a href="#rules" class="hover:text-white transition-colors">機密規定</a>
+                <a href="#join" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold transition-all shadow-lg shadow-red-600/20">
+                    参加手順
+                </a>
+            </nav>
+
+            <!-- モバイルメニューボタン -->
+            <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg text-scp-muted hover:text-white hover:bg-scp-surface border border-transparent hover:border-scp-border">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </div>
+
+        <!-- モバイルドロップダウン -->
+        <div id="mobile-menu" class="hidden md:hidden border-t border-scp-border bg-scp-surface px-4 py-4 space-y-3">
+            <a href="#about" class="block py-2 text-sm text-scp-muted hover:text-white">施設概要 (ABOUT)</a>
+            <a href="#database" class="block py-2 text-sm text-scp-muted hover:text-white">SCP・区画データベース</a>
+            <a href="#roles" class="block py-2 text-sm text-scp-muted hover:text-white">役割・遊び方 (ROLES)</a>
+            <a href="#rules" class="block py-2 text-sm text-scp-muted hover:text-white">施設内機密規定 (RULES)</a>
+            <a href="#join" class="block py-2.5 text-center rounded-lg bg-red-600 text-white font-bold text-sm">参加ガイドを見る</a>
+        </div>
+    </header>
+
+    <!-- 1. ヒーローセクション -->
+    <section class="relative pt-14 pb-20 sm:pt-20 sm:pb-28 px-4 sm:px-6 overflow-hidden border-b border-scp-border">
+        <!-- 背景装飾 -->
+        <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-10">
+            <div class="w-[500px] h-[500px] rounded-full border-[20px] border-red-600 animate-pulse-slow"></div>
+        </div>
+
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-scp-surface border border-scp-border text-xs font-mono text-amber-400 mb-6">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>BLOXD.IO CUSTOM WORLD // SITE-JP-BLOXD</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white mb-6 leading-tight">
+                Bloxd.ioの世界で<br class="sm:hidden">未知の<span class="text-red-500">異常存在(SCP)</span>と遭遇せよ。
+            </h1>
+
+            <p class="text-base sm:text-lg text-scp-muted max-w-2xl mx-auto mb-10 leading-relaxed">
+                ブラウザで遊べるサンドボックスゲーム「Bloxd.io」内に構築された本格SCP収容施設。<br class="hidden sm:inline">
+                施設の探索、スリリングな収容違反、ロールプレイがあなたを待っています。
+            </p>
+
+            <!-- サーバー名クイックコピーボックス -->
+            <div class="max-w-lg mx-auto bg-scp-surface/90 border border-scp-border rounded-2xl p-4 sm:p-6 shadow-2xl backdrop-blur-sm">
+                <div class="flex items-center justify-between text-xs font-mono text-scp-muted mb-2">
+                    <span>TARGET SERVER NAME (WORLDS)</span>
+                    <span class="text-emerald-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ONLINE
+                    </span>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="flex-1 bg-scp-bg border border-scp-border rounded-xl px-4 py-3.5 font-mono text-lg sm:text-xl font-bold text-white tracking-wider flex items-center justify-between">
+                        <span id="server-name-text">scp-収容所</span>
+                        <span class="text-xs text-scp-muted font-normal">JP / ALL</span>
+                    </div>
+                    <button onclick="copyServerName()" id="copy-btn" class="px-6 py-3.5 rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 shadow-lg shadow-red-600/25 cursor-pointer shrink-0">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>サーバー名をコピー</span>
+                    </button>
+                </div>
+
+                <p class="text-xs text-scp-muted mt-3 text-left flex items-start gap-1.5">
+                    <i class="fa-solid fa-circle-info text-red-400 mt-0.5"></i>
+                    <span>コピー後、Bloxd.ioの「Worlds」から名前を貼り付けてすぐに入室できます。</span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. サーバー概要 (About) -->
+    <section id="about" class="py-16 sm:py-24 px-4 sm:px-6 border-b border-scp-border bg-scp-surface/30">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+                <div>
+                    <p class="text-xs font-mono text-red-500 tracking-widest mb-1">// DOCUMENT 01 : OVERVIEW</p>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white">「scp-収容所」とは？</h2>
+                </div>
+                <p class="text-sm text-scp-muted max-w-md">
+                    ダウンロード不要・ブラウザだけで遊べるBloxd.io上で、SCP財団の不気味かつ緻密な施設を再現したカスタムワールドです。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 特徴1 -->
+                <div class="bg-scp-card border border-scp-border rounded-2xl p-6 hover:border-red-500/50 transition-colors">
+                    <div class="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-500 text-xl mb-5">
+                        <i class="fa-solid fa-cubes"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">ブロック建築とギミックの再現</h3>
+                    <p class="text-sm text-scp-muted leading-relaxed">
+                        Bloxd.ioならではのブロック建築で、重厚な隔離扉や収容チャンバー、薄暗い通路を再現。有名なSCPオブジェクトたちに実際に会いに行くことができます。
+                    </p>
+                </div>
+
+                <!-- 特徴2 -->
+                <div class="bg-scp-card border border-scp-border rounded-2xl p-6 hover:border-amber-500/50 transition-colors">
+                    <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl mb-5">
+                        <i class="fa-solid fa-radiation"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">探索と突発的な収容違反</h3>
+                    <p class="text-sm text-scp-muted leading-relaxed">
+                        施設内を歩き回って隠されたエリアを探したり、警報が鳴り響く収容違反シチュエーションの中で脱出や鎮圧を試みたりと、自由度の高い体験が可能です。
+                    </p>
+                </div>
+
+                <!-- 特徴3 -->
+                <div class="bg-scp-card border border-scp-border rounded-2xl p-6 hover:border-sky-500/50 transition-colors">
+                    <div class="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 text-xl mb-5">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">初心者も歓迎のRP空間</h3>
+                    <p class="text-sm text-scp-muted leading-relaxed">
+                        SCPに詳しくない方でも大丈夫！「なんだこれ？」と施設を見学するだけでも楽しめます。ルールを守れば誰でもすぐに財団の世界へ飛び込めます。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. 収容されている主なSCP・エリア紹介 (インタラクティブDB) -->
+    <section id="database" class="py-16 sm:py-24 px-4 sm:px-6 border-b border-scp-border">
+        <div class="max-w-6xl mx-auto" id="db-container">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between mb-8 gap-6">
+                <div>
+                    <p class="text-xs font-mono text-red-500 tracking-widest mb-1">// DOCUMENT 02 : ARCHIVE DATABASE</p>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white">収容オブジェクト・施設区画（一例）</h2>
+                    <p class="text-sm text-scp-muted mt-2">
+                        以下は施設内で確認されている異常存在や区画のほんの一部です。その他のSCPは実際にサーバーへ入り、あなた自身の目で探索してください。
+                    </p>
+                </div>
+
+                <!-- セキュリティクリアランス切替スイッチ -->
+                <div class="bg-scp-surface border border-scp-border rounded-xl p-3 flex items-center justify-between sm:justify-start gap-4 shrink-0">
+                    <div class="text-xs font-mono">
+                        <div class="text-scp-muted">機密情報検閲解除</div>
+                        <div id="clearance-status-text" class="text-amber-400 font-bold">LEVEL-2 (一部検閲中)</div>
+                    </div>
+                    <button onclick="toggleClearance()" id="clearance-btn" class="px-3.5 py-2 rounded-lg bg-scp-card hover:bg-red-950 border border-scp-border hover:border-red-500 text-xs font-mono font-bold text-white transition-all cursor-pointer">
+                        <i class="fa-solid fa-key mr-1 text-red-400"></i> LEVEL-4 認証
+                    </button>
+                </div>
+            </div>
+
+            <!-- カテゴリフィルタータブ -->
+            <div class="flex flex-wrap gap-2 mb-8">
+                <button onclick="filterItems('all')" class="filter-btn active px-4 py-2 rounded-lg text-xs sm:text-sm font-bold font-mono bg-red-600 text-white transition-all cursor-pointer" data-filter="all">
+                    ALL (すべて表示)
+                </button>
+                <button onclick="filterItems('scp')" class="filter-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold font-mono bg-scp-surface text-scp-muted hover:text-white border border-scp-border transition-all cursor-pointer" data-filter="scp">
+                    SCP OBJECTS (収容存在)
+                </button>
+                <button onclick="filterItems('zone')" class="filter-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold font-mono bg-scp-surface text-scp-muted hover:text-white border border-scp-border transition-all cursor-pointer" data-filter="zone">
+                    FACILITY ZONES (施設区画)
+                </button>
+            </div>
+
+            <!-- カードグリッド -->
+            <div id="archive-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- JavaScriptで動的に描画 -->
+            </div>
+
+            <!-- 探索のヒントバナー -->
+            <div class="mt-8 p-4 rounded-xl hazard-stripe border border-red-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3 text-sm">
+                    <i class="fa-solid fa-magnifying-glass text-red-400 text-lg"></i>
+                    <span class="text-slate-200">
+                        <strong>未記載のSCPも多数収容中！</strong> 施設の奥深くには、まだデータベースに載っていない異常存在や隠し部屋が存在するかもしれません…
+                    </span>
+                </div>
+                <a href="#join" class="text-xs font-mono font-bold text-red-400 hover:text-red-300 underline shrink-0">
+                    今すぐ調査へ向かう &rarr;
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. 遊び方・ロールプレイの役割 (Roles) -->
+    <section id="roles" class="py-16 sm:py-24 px-4 sm:px-6 border-b border-scp-border bg-scp-surface/30">
+        <div class="max-w-6xl mx-auto">
+            <div class="mb-12">
+                <p class="text-xs font-mono text-red-500 tracking-widest mb-1">// DOCUMENT 03 : PERSONNEL ROLES</p>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white">遊び方・ロールプレイの役割</h2>
+                <p class="text-sm text-scp-muted mt-2">
+                    自分の好きな立場になりきって、施設内のプレイヤーと協力したり対立したりしながらドラマを生み出そう。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Dクラス職員 -->
+                <div class="bg-scp-card border border-scp-border rounded-2xl overflow-hidden flex flex-col">
+                    <div class="h-2 bg-orange-500"></div>
+                    <div class="p-6 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-2.5 py-1 rounded bg-orange-500/15 text-orange-400 border border-orange-500/30 text-xs font-mono font-bold">
+                                CLASS-D PERSONNEL
+                            </span>
+                            <i class="fa-solid fa-person-running text-orange-400 text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">Dクラス職員（被験者）</h3>
+                        <p class="text-sm text-scp-muted mb-5 leading-relaxed flex-1">
+                            オレンジ色の囚人服を着た実験の被験者。研究員の指示に従ってSCPの収容室へ入ったり、混乱に乗じて施設からの脱出を目指したりします。
+                        </p>
+                        <div class="pt-4 border-t border-scp-border text-xs font-mono text-slate-300 space-y-1">
+                            <div>・主な目的：実験への参加 / 施設からの脱出</div>
+                            <div>・難易度：★☆☆（初心者におすすめ）</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 財団職員・研究者 -->
+                <div class="bg-scp-card border border-scp-border rounded-2xl overflow-hidden flex flex-col">
+                    <div class="h-2 bg-sky-500"></div>
+                    <div class="p-6 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-2.5 py-1 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30 text-xs font-mono font-bold">
+                                RESEARCHER / STAFF
+                            </span>
+                            <i class="fa-solid fa-flask text-sky-400 text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">財団職員・研究者</h3>
+                        <p class="text-sm text-scp-muted mb-5 leading-relaxed flex-1">
+                            白衣をまとった知的なスタッフ。Dクラス職員を用いてSCPの性質を観察・実験したり、施設内の異常を監視して記録をとったりします。
+                        </p>
+                        <div class="pt-4 border-t border-scp-border text-xs font-mono text-slate-300 space-y-1">
+                            <div>・主な目的：SCPの観察・実験指揮 / 避難</div>
+                            <div>・難易度：★★☆（RPを楽しみたい人向け）</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 機動部隊・警備員 -->
+                <div class="bg-scp-card border border-scp-border rounded-2xl overflow-hidden flex flex-col">
+                    <div class="h-2 bg-red-600"></div>
+                    <div class="p-6 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-2.5 py-1 rounded bg-red-600/15 text-red-400 border border-red-600/30 text-xs font-mono font-bold">
+                                SECURITY / MTF
+                            </span>
+                            <i class="fa-solid fa-shield-halved text-red-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">機動部隊・施設警備員</h3>
+                        <p class="text-sm text-scp-muted mb-5 leading-relaxed flex-1">
+                            施設の治安と安全を守る武装部隊。Dクラスの暴動鎮圧、研究員の護衛、そして収容違反が発生した際の再収容作戦の最前線に立ちます。
+                        </p>
+                        <div class="pt-4 border-t border-scp-border text-xs font-mono text-slate-300 space-y-1">
+                            <div>・主な目的：施設防衛 / 職員護衛 / 収容違反鎮圧</div>
+                            <div>・難易度：★★★（連携・戦闘好き向け）</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. 施設内ルール (Rules) -->
+    <section id="rules" class="py-16 sm:py-24 px-4 sm:px-6 border-b border-scp-border">
+        <div class="max-w-4xl mx-auto">
+            <div class="bg-scp-surface border-2 border-red-900/60 rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+                <!-- スタンプ装飾 -->
+                <div class="hidden sm:block absolute top-6 right-6 border-2 border-red-600/40 text-red-600/40 font-mono font-black text-xl px-3 py-1 rounded rotate-12 select-none">
+                    ETHICS COMMITTEE
+                </div>
+
+                <p class="text-xs font-mono text-red-500 tracking-widest mb-1">// DOCUMENT 04 : CONTAINMENT PROTOCOLS</p>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">施設内機密規定（サーバールール）</h2>
+                <p class="text-sm text-scp-muted mb-8">
+                    すべての職員および被験者は、施設の秩序と安全な運用を維持するために以下の規定を遵守しなければなりません。
+                </p>
+
+                <div class="space-y-4">
+                    <div class="flex items-start gap-4 p-4 rounded-xl bg-scp-bg/80 border border-scp-border">
+                        <span class="font-mono font-bold text-red-500 text-lg">01.</span>
+                        <div>
+                            <h3 class="font-bold text-white text-base">建築物の破壊・荒らし行為の厳禁</h3>
+                            <p class="text-sm text-scp-muted mt-1">許可されていない場所のブロック破壊や設置、ギミックを壊す行為は厳禁です。発見次第、即時追放（BAN）の対象となります。</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-4 p-4 rounded-xl bg-scp-bg/80 border border-scp-border">
+                        <span class="font-mono font-bold text-red-500 text-lg">02.</span>
+                        <div>
+                            <h3 class="font-bold text-white text-base">他のプレイヤーへのリスペクトと暴言禁止</h3>
+                            <p class="text-sm text-scp-muted mt-1">チャットでの暴言、誹謗中傷、スパム行為はやめましょう。初心者にも優しく接し、全員が楽しめる環境づくりにご協力ください。</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-4 p-4 rounded-xl bg-scp-bg/80 border border-scp-border">
+                        <span class="font-mono font-bold text-red-500 text-lg">03.</span>
+                        <div>
+                            <h3 class="font-bold text-white text-base">ロールプレイ（RP）のマナーを守る</h3>
+                            <p class="text-sm text-scp-muted mt-1">理由のない無差別攻撃（RDM）や、バグ・グリッチを利用した不正な脱出は控え、状況に応じたロールプレイを楽しみましょう。</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-4 p-4 rounded-xl bg-scp-bg/80 border border-scp-border">
+                        <span class="font-mono font-bold text-red-500 text-lg">04.</span>
+                        <div>
+                            <h3 class="font-bold text-white text-base">管理者・運営スタッフの指示に従う</h3>
+                            <p class="text-sm text-scp-muted mt-1">イベント進行中やメンテナンス時など、サーバー管理者の指示があった場合は速やかに従ってください。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. 参加ガイド (How to Join) -->
+    <section id="join" class="py-16 sm:py-24 px-4 sm:px-6 bg-gradient-to-b from-scp-bg to-red-950/20">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-12">
+                <p class="text-xs font-mono text-red-500 tracking-widest mb-1">// DOCUMENT 05 : ACCESS PROCEDURE</p>
+                <h2 class="text-2xl sm:text-4xl font-bold text-white mb-3">施設へのアクセス手順（参加ガイド）</h2>
+                <p class="text-sm sm:text-base text-scp-muted">
+                    アカウント登録なしでも、ブラウザからわずか3ステップで今すぐ参加できます。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <!-- Step 1 -->
+                <div class="bg-scp-surface border border-scp-border rounded-2xl p-6 relative">
+                    <div class="w-10 h-10 rounded-full bg-red-600 text-white font-mono font-bold flex items-center justify-center mb-4 shadow-lg shadow-red-600/30">
+                        1
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">Bloxd.io にアクセス</h3>
+                    <p class="text-sm text-scp-muted leading-relaxed mb-4">
+                        PCやスマホのWebブラウザから公式サイト「bloxd.io」を開きます。
+                    </p>
+                    <a href="https://bloxd.io" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-mono text-red-400 hover:text-red-300 underline">
+                        bloxd.io を新しいタブで開く <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="bg-scp-surface border border-scp-border rounded-2xl p-6 relative">
+                    <div class="w-10 h-10 rounded-full bg-red-600 text-white font-mono font-bold flex items-center justify-center mb-4 shadow-lg shadow-red-600/30">
+                        2
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">「Worlds」メニューを開く</h3>
+                    <p class="text-sm text-scp-muted leading-relaxed">
+                        ゲームモード一覧の中から<strong class="text-white">「Worlds（ワールド）」</strong>を選択し、サーバー名入力欄（または検索欄）を開きます。
+                    </p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="bg-scp-surface border border-scp-border rounded-2xl p-6 relative">
+                    <div class="w-10 h-10 rounded-full bg-red-600 text-white font-mono font-bold flex items-center justify-center mb-4 shadow-lg shadow-red-600/30">
+                        3
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">「scp-収容所」と入力して参加！</h3>
+                    <p class="text-sm text-scp-muted leading-relaxed">
+                        下のボタンでコピーしたサーバー名 <code class="px-1.5 py-0.5 rounded bg-scp-bg text-red-400 font-mono">scp-収容所</code> を貼り付けて決定すれば、施設へ転送されます！
+                    </p>
+                </div>
+            </div>
+
+            <!-- 最終コピーCTA -->
+            <div class="bg-scp-card border border-red-500/40 rounded-2xl p-6 sm:p-8 text-center max-w-2xl mx-auto shadow-2xl">
+                <p class="text-xs font-mono text-red-400 mb-2">READY FOR DEPLOYMENT</p>
+                <h3 class="text-xl sm:text-2xl font-bold text-white mb-5">サーバー名をコピーして収容所へ向かおう</h3>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <div class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-scp-bg border border-scp-border font-mono text-lg font-bold text-white">
+                        scp-収容所
+                    </div>
+                    <button onclick="copyServerName()" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white font-bold transition-all flex items-center justify-center gap-2 shadow-lg shadow-red-600/30 cursor-pointer">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>ワンクリックコピー</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- フッター -->
+    <footer class="border-t border-scp-border bg-scp-bg py-10 px-4 sm:px-6 text-center text-xs text-scp-muted">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="font-mono">
+                &copy; 2026 Bloxd.io Custom Server 「scp-収容所」紹介ポータル
+            </div>
+            <div class="text-slate-500 max-w-md sm:text-right">
+                ※当サイトはBloxd.ioのユーザー制作サーバー紹介ページです。SCP財団に関する設定はクリエイティブ・コモンズ 表示 - 継承3.0ライセンスに基づきます。
+            </div>
+        </div>
+    </footer>
+
+    <!-- 詳細モーダル -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-scp-surface border border-scp-border rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl transform transition-all">
+            <div class="px-6 py-4 bg-scp-card border-b border-scp-border flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span id="modal-tag" class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-red-600/20 text-red-400 border border-red-500/30">EUCLID</span>
+                    <span id="modal-code" class="font-mono text-sm font-bold text-slate-300">SCP-173</span>
+                </div>
+                <button onclick="closeModal()" class="text-scp-muted hover:text-white p-1 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <h3 id="modal-title" class="text-2xl font-bold text-white">彫刻 - オリジナル</h3>
+                <div class="p-3 rounded-xl bg-scp-bg border border-scp-border text-xs font-mono text-scp-muted">
+                    <span class="text-slate-400">収容エリア：</span><span id="modal-location" class="text-white">軽度収容区画 (LCZ)</span>
+                </div>
+                <div>
+                    <h4 class="text-xs font-mono text-red-400 mb-1">// 概要・特徴</h4>
+                    <p id="modal-desc" class="text-sm text-slate-200 leading-relaxed"></p>
+                </div>
+                <div>
+                    <h4 class="text-xs font-mono text-amber-400 mb-1">// 施設内での遭遇ヒント</h4>
+                    <p id="modal-tip" class="text-sm text-scp-muted leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-scp-card border-t border-scp-border flex justify-end">
+                <button onclick="closeModal()" class="px-5 py-2 rounded-lg bg-scp-surface hover:bg-slate-800 border border-scp-border text-sm font-bold text-white cursor-pointer">
+                    ファイルを閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- コピー完了トースト通知 -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-emerald-950 border border-emerald-500 text-emerald-100 px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <div>
+                <div class="font-bold text-sm">サーバー名をコピーしました！</div>
+                <div class="text-xs text-emerald-300 font-mono">「scp-収容所」をBloxd.ioで貼り付けてください</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // データベース項目定義（代表的なSCPと施設区画）
+        const archiveData = [
+            {
+                id: 'scp-173',
+                type: 'scp',
+                code: 'SCP-173',
+                class: 'EUCLID',
+                classColor: 'amber',
+                title: '彫刻 - オリジナル',
+                location: '軽度収容区画 (LCZ)',
+                icon: 'fa-eye',
+                shortDesc: '視線を外した瞬間に猛スピードで接近してくるコンクリート製の彫刻。収容室内に入る際は瞬き厳禁。',
+                fullDesc: 'コンクリートと鉄筋で構成された人型の彫刻オブジェクト。誰かが直接視認している間は一切動きませんが、視線が途切れた瞬間に極めて高い速度で移動します。',
+                tip: '複数人で訪れる場合は「見ているよ！」と声を掛け合いながら交代で視線を維持するのが生存の鍵です。'
+            },
+            {
+                id: 'scp-096',
+                type: 'scp',
+                code: 'SCP-096',
+                class: 'EUCLID',
+                classColor: 'amber',
+                title: 'シャイガイ',
+                location: '重度収容区画 (HCZ)',
+                icon: 'fa-face-scream',
+                shortDesc: '顔を見た者をどこまでも追跡する細長い人型実体。下を向いて行動することが推奨されます。',
+                fullDesc: '異常に長い腕を持つ青白い人型実体。普段は非常に大人しく壁際でうずくまっていますが、直接または写真等で「顔」を見られると極度のパニック状態に陥り、対象を排除するまで追跡します。',
+                tip: '重度収容区画の奥で泣き声やうめき声が聞こえたら、決して視線を上げずにその場を離れましょう。'
+            },
+            {
+                id: 'scp-049',
+                type: 'scp',
+                code: 'SCP-049',
+                class: 'EUCLID',
+                classColor: 'amber',
+                title: 'ペスト医師',
+                location: '重度収容区画 (HCZ)',
+                icon: 'fa-mask-ventilator',
+                shortDesc: '中世のペスト医師のような仮面とローブを纏う実体。「悪疫」を治療しようと接触を試みます。',
+                fullDesc: '知性を持ち、人間の言葉を話すことができる人型実体。人間の中に「悪疫」が存在すると主張し、治療と称して接触しようとします。',
+                tip: '知性があるため会話のロールプレイが成立することも。ただし近づきすぎると「治療」の対象にされるため注意！'
+            },
+            {
+                id: 'scp-999',
+                type: 'scp',
+                code: 'SCP-999',
+                class: 'SAFE',
+                classColor: 'emerald',
+                title: 'くすぐりオバケ',
+                location: '軽度収容区画 (LCZ)',
+                icon: 'fa-face-smile-beam',
+                shortDesc: 'オレンジ色のスライム状生物。非常に人懐っこく、触れると心が癒やされる施設内のアイドル的存在。',
+                fullDesc: '半透明のオレンジ色のゼリー状生物。犬のように人懐っこい性格をしており、甘味を好みます。危険なSCPが多い施設内で数少ない安全な存在です。',
+                tip: '探索に疲れたら軽度収容区画の収容室を訪れてみましょう。可愛らしいブロック造形の姿が見られるかも？'
+            },
+            {
+                id: 'zone-lcz',
+                type: 'zone',
+                code: 'SECTOR-LCZ',
+                class: 'ZONE',
+                classColor: 'sky',
+                title: '軽度収容区画・Dクラス房',
+                location: '施設下層エリア',
+                icon: 'fa-door-closed',
+                shortDesc: 'Dクラス職員の居住区画と、比較的危険度の低いSafe・Euclidクラスの収容室が集まるエリア。',
+                fullDesc: 'ゲーム開始時に多くのプレイヤーがスポーンする基本エリア。白とグレーを基調とした通路が張り巡らされており、重度収容区画へ続くチェックポイントが存在します。',
+                tip: 'まずはこの区画で施設の構造や看板の案内を覚え、仲間と合流するのがおすすめです。'
+            },
+            {
+                id: 'zone-hcz',
+                type: 'zone',
+                code: 'SECTOR-HCZ',
+                class: 'DANGER ZONE',
+                classColor: 'red',
+                title: '重度収容区画・制御室',
+                location: '施設深部エリア',
+                icon: 'fa-biohazard',
+                shortDesc: '極めて危険なSCPオブジェクトが厳重に隔離されている深部エリア。警備レベルが非常に高い。',
+                fullDesc: '重厚なセキュリティゲートを越えた先にある薄暗い区画。強力なSCPたちの収容チャンバーや、施設全体の電力を管理する重要な設備が配置されています。',
+                tip: '単身での侵入は非常に危険です。警備員の護衛付きで探索するか、十分な準備を整えて向かいましょう。'
+            }
+        ];
+
+        let currentFilter = 'all';
+        let isClearanceUnlocked = false;
+
+        // カード一覧のレンダリング
+        function renderArchive() {
+            const grid = document.getElementById('archive-grid');
+            grid.innerHTML = '';
+
+            const filtered = archiveData.filter(item => {
+                if (currentFilter === 'all') return true;
+                return item.type === currentFilter;
+            });
+
+            filtered.forEach(item => {
+                const badgeColors = {
+                    amber: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                    emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                    sky: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+                    red: 'bg-red-600/20 text-red-400 border-red-500/40'
+                };
+
+                const card = document.createElement('div');
+                card.className = 'bg-scp-card border border-scp-border rounded-2xl p-6 flex flex-col justify-between hover:border-red-500/60 transition-all group';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="font-mono font-bold text-sm text-white">${item.code}</span>
+                            <span class="px-2.5 py-0.5 rounded text-[11px] font-mono font-bold border ${badgeColors[item.classColor]}">
+                                ${item.class}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-scp-surface border border-scp-border flex items-center justify-center text-slate-300 group-hover:text-red-400 transition-colors shrink-0">
+                                <i class="fa-solid ${item.icon}"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white leading-snug">${item.title}</h3>
+                                <p class="text-xs font-mono text-scp-muted">
+                                    所在: <span class="${isClearanceUnlocked ? 'text-red-300' : 'redacted'}">${item.location}</span>
+                                </p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-scp-muted leading-relaxed mb-5">
+                            ${item.shortDesc}
+                        </p>
+                    </div>
+                    <button onclick="openModal('${item.id}')" class="w-full py-2.5 rounded-xl bg-scp-surface hover:bg-red-950/60 border border-scp-border hover:border-red-500/50 text-xs font-mono font-bold text-slate-200 hover:text-white transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-file-lines text-red-400"></i>
+                        <span>報告書を閲覧する</span>
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // フィルタ切り替え
+        function filterItems(type) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === type) {
+                    btn.className = 'filter-btn active px-4 py-2 rounded-lg text-xs sm:text-sm font-bold font-mono bg-red-600 text-white transition-all cursor-pointer';
+                } else {
+                    btn.className = 'filter-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold font-mono bg-scp-surface text-scp-muted hover:text-white border border-scp-border transition-all cursor-pointer';
+                }
+            });
+            renderArchive();
+        }
+
+        // セキュリティクリアランス切替演出
+        function toggleClearance() {
+            isClearanceUnlocked = !isClearanceUnlocked;
+            const container = document.getElementById('db-container');
+            const statusText = document.getElementById('clearance-status-text');
+            const badge = document.getElementById('clearance-badge');
+            const btn = document.getElementById('clearance-btn');
+
+            if (isClearanceUnlocked) {
+                container.classList.add('clearance-unlocked');
+                statusText.textContent = 'LEVEL-4 (所在エリア開示中)';
+                statusText.className = 'text-emerald-400 font-bold';
+                badge.textContent = 'CLEARANCE: LEVEL-4';
+                badge.className = 'px-2 py-0.5 rounded bg-red-950 border border-red-500 text-red-300 text-[11px]';
+                btn.innerHTML = '<i class="fa-solid fa-lock mr-1 text-emerald-400"></i> 検閲に戻す';
+            } else {
+                container.classList.remove('clearance-unlocked');
+                statusText.textContent = 'LEVEL-2 (一部検閲中)';
+                statusText.className = 'text-amber-400 font-bold';
+                badge.textContent = 'CLEARANCE: LEVEL-2';
+                badge.className = 'px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[11px]';
+                btn.innerHTML = '<i class="fa-solid fa-key mr-1 text-red-400"></i> LEVEL-4 認証';
+            }
+            renderArchive();
+        }
+
+        // モーダル操作
+        function openModal(id) {
+            const item = archiveData.find(d => d.id === id);
+            if (!item) return;
+
+            document.getElementById('modal-tag').textContent = item.class;
+            document.getElementById('modal-code').textContent = item.code;
+            document.getElementById('modal-title').textContent = item.title;
+            document.getElementById('modal-location').textContent = item.location;
+            document.getElementById('modal-desc').textContent = item.fullDesc;
+            document.getElementById('modal-tip').textContent = item.tip;
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // モーダル外クリックで閉じる
+        document.getElementById('detail-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // サーバー名ワンクリックコピー機能（iFrame互換のexecCommand使用）
+        function copyServerName() {
+            const serverName = 'scp-収容所';
+            const tempInput = document.createElement('textarea');
+            tempInput.value = serverName;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast();
+            } catch (err) {
+                console.error('コピーに失敗しました', err);
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // トースト通知表示
+        let toastTimeout;
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3500);
+        }
+
+        // モバイルメニュー開閉
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        });
+
+        // 初期描画
+        window.addEventListener('DOMContentLoaded', () => {
+            renderArchive();
+        });
+    </script>
+</body>
+</html>
